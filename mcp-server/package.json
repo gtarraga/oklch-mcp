@@ -1,0 +1,32 @@
+{
+  "name": "@mcp/color-converter",
+  "version": "1.0.0",
+  "description": "MCP server for color format conversions (OKLCH, LCH, RGB, HSL, HEX, etc.)",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "culori": "^4.0.2"
+  },
+  "devDependencies": {
+    "@types/culori": "^4.0.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "color",
+    "conversion",
+    "oklch",
+    "lch",
+    "rgb",
+    "hsl",
+    "hex"
+  ],
+  "license": "MIT"
+}

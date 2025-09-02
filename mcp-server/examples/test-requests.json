@@ -1,0 +1,54 @@
+{
+  "examples": [
+    {
+      "description": "Convert hex color to OKLCH",
+      "request": {
+        "tool": "convert_color",
+        "arguments": {
+          "color": "#ff6b35",
+          "to_format": "oklch"
+        }
+      }
+    },
+    {
+      "description": "Parse a complex CSS color",
+      "request": {
+        "tool": "parse_color",
+        "arguments": {
+          "color": "hsla(210, 50%, 60%, 0.8)"
+        }
+      }
+    },
+    {
+      "description": "Get comprehensive color information",
+      "request": {
+        "tool": "get_color_info",
+        "arguments": {
+          "color": "oklch(0.8 0.15 180)"
+        }
+      }
+    },
+    {
+      "description": "Batch convert brand colors to OKLCH",
+      "request": {
+        "tool": "convert_batch",
+        "arguments": {
+          "colors": ["#3b82f6", "#ef4444", "#10b981", "#f59e0b"],
+          "to_format": "oklch",
+          "precision": 3
+        }
+      }
+    },
+    {
+      "description": "Convert with high precision",
+      "request": {
+        "tool": "convert_color",
+        "arguments": {
+          "color": "rgb(123, 45, 67)",
+          "to_format": "oklch",
+          "precision": 6
+        }
+      }
+    }
+  ]
+}
