@@ -132,9 +132,11 @@ npm start
 
 The server runs on stdio and communicates using the MCP protocol.
 
-## Integration
+## Deployment
 
-To use this server with an MCP client, add it to your MCP configuration:
+### Local Integration
+
+To use this server with an MCP client locally, add it to your MCP configuration:
 
 ```json
 {
@@ -146,6 +148,207 @@ To use this server with an MCP client, add it to your MCP configuration:
   }
 }
 ```
+
+### Cloudflare Workers (Free Hosting)
+
+You can deploy this MCP server as a Cloudflare Worker for free, making it accessible via HTTP API. This is perfect for web applications or remote access.
+
+#### Prerequisites
+- Cloudflare account (free)
+- Wrangler CLI installed: `npm install -g wrangler`
+
+#### Setup Steps
+
+1. **Initialize Cloudflare Worker**
+   ```bash
+   cd mcp-server
+   npx wrangler init color-converter-worker --yes
+   ```
+
+2. **Create Worker Script**
+   
+   Create `worker/index.js`:
+   ```javascript
+   import { ColorConverter } from '../dist/converter.js';
+   
+   const converter = new ColorConverter();
+   
+   export default {
+     async fetch(request, env, ctx) {
+       // Handle CORS
+       const corsHeaders = {
+         'Access-Control-Allow-Origin': '*',
+         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+         'Access-Control-Allow-Headers': 'Content-Type',
+       };
+   
+       if (request.method === 'OPTIONS') {
+         return new Response(null, { headers: corsHeaders });
+       }
+   
+       try {
+         const url = new URL(request.url);
+         const path = url.pathname;
+   
+         // Health check
+         if (path === '/health') {
+           return new Response('OK', { headers: corsHeaders });
+         }
+   
+         // API documentation
+         if (path === '/' || path === '/docs') {
+           return new Response(getApiDocs(), {
+             headers: { ...corsHeaders, 'Content-Type': 'text/html' }
+           });
+         }
+   
+         // Handle POST requests for color conversion
+         if (request.method === 'POST') {
+           const body = await request.json();
+           const { tool, arguments: args } = body;
+   
+           let result;
+           switch (tool) {
+             case 'convert_color':
+               result = converter.convertColor(args.color, args.to_format, args.precision);
+               break;
+             case 'parse_color':
+               result = converter.parseColor(args.color);
+               break;
+             case 'get_color_info':
+               result = converter.getColorInfo(args.color);
+               break;
+             case 'convert_batch':
+               result = converter.convertBatch(args.colors, args.to_format, args.precision);
+               break;
+             default:
+               return new Response(
+                 JSON.stringify({ error: `Unknown tool: ${tool}` }),
+                 { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+               );
+           }
+   
+           return new Response(JSON.stringify(result), {
+             headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+           });
+         }
+   
+         // Handle GET requests for simple conversions
+         if (request.method === 'GET' && path.startsWith('/convert/')) {
+           const params = url.searchParams;
+           const color = params.get('color');
+           const format = params.get('format') || 'oklch';
+           const precision = parseInt(params.get('precision') || '4');
+   
+           if (!color) {
+             return new Response(
+               JSON.stringify({ error: 'Missing color parameter' }),
+               { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+             );
+           }
+   
+           const result = converter.convertColor(color, format, precision);
+           return new Response(JSON.stringify(result), {
+             headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+           });
+         }
+   
+         return new Response('Not Found', { status: 404, headers: corsHeaders });
+       } catch (error) {
+         return new Response(
+           JSON.stringify({ error: error.message }),
+           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+         );
+       }
+     }
+   };
+   
+   function getApiDocs() {
+     return `
+   <!DOCTYPE html>
+   <html>
+   <head>
+     <title>Color Converter API</title>
+     <style>
+       body { font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+       code { background: #f5f5f5; padding: 2px 4px; border-radius: 3px; }
+       pre { background: #f5f5f5; padding: 15px; border-radius: 5px; overflow-x: auto; }
+     </style>
+   </head>
+   <body>
+     <h1>Color Converter API</h1>
+     <p>Convert colors between formats: OKLCH, LCH, RGB, HSL, HEX, LAB, and more.</p>
+     
+     <h2>Quick Convert (GET)</h2>
+     <p><code>GET /convert/?color=COLOR&format=FORMAT&precision=NUMBER</code></p>
+     <p>Example: <a href="/convert/?color=%23ff0000&format=oklch">/convert/?color=#ff0000&format=oklch</a></p>
+     
+     <h2>Advanced Tools (POST)</h2>
+     <p>Send JSON with <code>tool</code> and <code>arguments</code> fields:</p>
+     <ul>
+       <li><strong>convert_color</strong> - Convert single color</li>
+       <li><strong>parse_color</strong> - Parse and validate color</li>
+       <li><strong>get_color_info</strong> - Get comprehensive color info</li>
+       <li><strong>convert_batch</strong> - Convert multiple colors</li>
+     </ul>
+     
+     <h2>Supported Formats</h2>
+     <p>oklch, lch, rgb, hsl, hex, lab, oklab, p3, rec2020, lrgb, numbers</p>
+     
+     <p><a href="https://github.com/your-repo/mcp-server">View Documentation</a></p>
+   </body>
+   </html>`;
+   }
+   ```
+
+3. **Update wrangler.toml**
+   ```toml
+   name = "color-converter"
+   main = "worker/index.js"
+   compatibility_date = "2024-12-19"
+   
+   [build]
+   command = "npm run build"
+   ```
+
+4. **Deploy to Cloudflare**
+   ```bash
+   wrangler login
+   wrangler deploy
+   ```
+
+#### Usage Examples
+
+Once deployed, you can use the Worker via HTTP:
+
+**Simple GET request:**
+```bash
+curl "https://color-converter.your-subdomain.workers.dev/convert/?color=%23ff0000&format=oklch"
+```
+
+**Advanced POST request:**
+```bash
+curl -X POST "https://color-converter.your-subdomain.workers.dev/" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tool": "get_color_info",
+    "arguments": {
+      "color": "#3b82f6"
+    }
+  }'
+```
+
+#### Benefits of Cloudflare Workers
+- **Free tier**: 100,000 requests/day
+- **Global edge network**: Low latency worldwide
+- **No server management**: Serverless deployment
+- **HTTPS by default**: Secure connections
+- **Custom domain**: Use your own domain (optional)
+
+#### Worker Limitations
+- 1MB script size limit (our server is well under this)
+- 10ms CPU time per request (sufficient for color conversions)
+- No persistent storage (stateless operations only)
 
 ## Examples
 
