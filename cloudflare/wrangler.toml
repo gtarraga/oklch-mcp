@@ -1,0 +1,12 @@
+name = "color-converter"
+main = "index.js"
+compatibility_date = "2024-12-19"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+NODE_ENV = "production"
+
+# Uncomment and configure if you want to use a custom domain
+# [[routes]]
+# pattern = "colors.yourdomain.com/*"
+# zone_name = "yourdomain.com"
